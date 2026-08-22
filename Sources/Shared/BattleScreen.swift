@@ -314,30 +314,38 @@ private struct BattleArenaView: View {
         }
     }
 
+    // Plain HStack/VStack rows rather than LazyVGrid: this menu is not inside
+    // a ScrollView, and LazyVGrid's layout/hit-testing is only reliably eager
+    // inside a scrollable container -- outside one it rendered visually but
+    // silently ate every tap during simulator verification. Four fixed slots
+    // never need laziness anyway.
     private var moveMenu: some View {
         let moves = battle.player?.moves ?? []
-        return LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-            ForEach(0..<4, id: \.self) { slot in
-                let moveId = slot < moves.count ? UInt8(truncating: moves[slot]) : 0
-                Button {
-                    battle.playerAct(moveSlot: slot)
-                } label: {
-                    VStack(spacing: 2) {
-                        Text(TPMoveInfo.name(forMove: moveId)).font(.subheadline.bold())
-                        if moveId != 0 {
-                            HStack {
-                                TypeChip(type: TPMoveInfo.type(forMove: moveId))
-                                Text("PWR \(TPMoveInfo.power(forMove: moveId))").font(.caption2)
-                            }
+        func button(_ slot: Int) -> some View {
+            let moveId = slot < moves.count ? UInt8(truncating: moves[slot]) : 0
+            return Button {
+                battle.playerAct(moveSlot: slot)
+            } label: {
+                VStack(spacing: 2) {
+                    Text(TPMoveInfo.name(forMove: moveId)).font(.subheadline.bold())
+                    if moveId != 0 {
+                        HStack {
+                            TypeChip(type: TPMoveInfo.type(forMove: moveId))
+                            Text("PWR \(TPMoveInfo.power(forMove: moveId))").font(.caption2)
                         }
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(8)
-                    .background(Color(UI.white))
-                    .cornerRadius(8)
                 }
-                .disabled(moveId == 0 || battle.outcome != .ongoing || battle.busy)
+                .frame(maxWidth: .infinity)
+                .padding(8)
+                .background(Color(UI.white))
+                .cornerRadius(8)
             }
+            .buttonStyle(.plain)
+            .disabled(moveId == 0 || battle.outcome != .ongoing || battle.busy)
+        }
+        return VStack(spacing: 8) {
+            HStack(spacing: 8) { button(0); button(1) }
+            HStack(spacing: 8) { button(2); button(3) }
         }
     }
 }
@@ -500,6 +508,12 @@ final class BattleState: ObservableObject {
         if r.skipped { log.append("\(attackerName) can't move!"); return }
         if r.missed { log.append("\(attackerName)'s attack missed!"); return }
         var line = "\(attackerName) used \(TPMoveInfo.name(forMove: r.move))!"
+        // A move's damage genuinely floors at 1 (see battleDamage in battle.cpp)
+        // rather than ever landing on a true 0 unless it's immune or a status
+        // move -- so a freshly-hatched creature's un-upgraded starting move
+        // chipping a resistant opponent for 1 HP a turn is correct low-level
+        // play, not a bug. Verified against the real engine standalone (see
+        // the investigation this fix followed) before trusting that reading.
         if r.immune { line += " No effect." }
         else if r.damage > 0 {
             if r.crit { line += " Critical hit!" }

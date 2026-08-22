@@ -431,6 +431,14 @@ static NSString *TPNamedPrompt(StrId id) {
 - (NSString *)boxSortLabel { return @""; }
 - (void)cycleBoxSort { /* box is Party-backed now; see TPParty, next-phase UI */ }
 - (NSString *)pageLineForPage:(NSInteger)page count:(NSInteger)count { return @""; }
+// Was declared in TPPet.h but never implemented -- PetScreen.swift's box page
+// (stat card page 3) calls this on every render, so its absence crashed the
+// app (unrecognized selector) the moment that page came on screen, taking
+// the swipe path to every later page (battle stats, medals, progress) down
+// with it. Honest zero, like the rest of this stubbed "Expanded" section:
+// this fork's box is Party-backed (see TPParty), not the wild-catch box this
+// getter was written for.
+- (NSInteger)boxPageCountWithRowsPerPage:(NSInteger)rows { return 0; }
 - (int16_t)boxDexAtIndex:(NSInteger)index { return -1; }
 - (BOOL)isCaught:(int16_t)dex { return NO; }
 

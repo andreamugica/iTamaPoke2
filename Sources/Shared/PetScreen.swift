@@ -1376,7 +1376,13 @@ struct PetScreen: View {
         if pet.awaitingStarter { return }
 
         if screen == .card {           // left advances, matching upstream
-            cardPage = min(max(cardPage + (dir > 0 ? -1 : 1), 0), 3)
+            // Was hardcoded to a max of 3 -- unreachable via swipe even
+            // though cardPageCount is 7 (0 profile .. 6 progress), so pages
+            // 4 (battle stats, this phase's FIGHT entry point), 5 (medals)
+            // and 6 (progress) could never be swiped to. Pre-existing, not
+            // introduced by the battle/party work, but it blocked the new
+            // Battle entry point, so fixed here rather than worked around.
+            cardPage = min(max(cardPage + (dir > 0 ? -1 : 1), 0), cardPageCount - 1)
             return
         }
 

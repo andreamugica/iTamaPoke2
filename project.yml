@@ -1,0 +1,166 @@
+# XcodeGen manifest. The .xcodeproj is generated, never committed.
+#   xcodegen generate
+name: TamaPoke2
+
+options:
+  bundleIdPrefix: com.allenst486db
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.9"
+    CLANG_CXX_LANGUAGE_STANDARD: "c++17"
+    CLANG_CXX_LIBRARY: "libc++"
+    # Upstream firmware C++ is vendored verbatim; it is not warning-clean by
+    # Xcode's standards and we do not want to patch it (keeps submodule bumps free).
+    GCC_WARN_INHIBIT_ALL_WARNINGS: YES
+    # Free personal provisioning: set your own prefix here or via `xcodegen`
+    # after editing. Must be globally unique for a free Apple ID to sign it.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  # ---------------------------------------------------------------- iOS app
+  TamaPoke2:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/Core
+      - path: Sources/Shared
+      - path: Sources/iOS
+      # Unlike iTamaPoke, there is no upstream-expanded split here: this fork
+      # (DylanPDao/TamaPoke) is the only upstream and its C++ compiles in
+      # unmodified straight out of the submodule. The whole engine is
+      # included -- not just the pet/i18n/dex subset this session's UI uses
+      # -- so battle/party/trainers/save are all available to the bridge.
+      # link.cpp/linknow.cpp (LAN link battles) are intentionally excluded:
+      # per upstream/HANDOVER.md, that transport "has never executed on
+      # hardware" and is unproven even upstream -- see README "Status".
+      - path: upstream/pet.cpp
+        group: upstream
+      - path: upstream/i18n.cpp
+        group: upstream
+      # audio.cpp is NOT compiled in: it drives the ES8311 codec over I2C
+      # (Wire.h), real hardware with no iOS equivalent. Sources/Core/AudioStub.mm
+      # already provides audioBegin/sfxPlay/audioSetEnabled/audioEnabled itself
+      # (forwarding to Swift's TPAudio, which re-synthesises the same square
+      # waves through AVAudioEngine) -- compiling the real audio.cpp too would
+      # be a duplicate-symbol link error, not just dead weight.
+      # rtcbat.cpp is NOT compiled in: it drives the PCF85063 RTC and AXP2101
+      # battery/PMU chips over I2C (Wire.h), real hardware with no iOS
+      # equivalent -- and nothing needs it: TPPet.mm drives the clock straight
+      # off NSDate, and iOS reports its own battery state natively.
+      # sdmon.cpp is NOT compiled in: it is SD-card sprite streaming
+      # (needs Arduino's FS.h/String, which the Arduino shim does not provide,
+      # deliberately -- see Sources/Core/Arduino.h). pet.h/pet.cpp are already
+      # designed to be free of it (see pet.h's gRegionArt comment: pet.cpp
+      # links into all 33 of upstream's own test binaries and none of them
+      # link sdmon.cpp either). Sprite loading on this port is Swift's job --
+      # Sources/Shared/TPSprite.swift reads the same TPK2/TPTH bundle
+      # resources directly, so nothing upstream needs sdmon.cpp for a
+      # phone/watch build.
+      - path: upstream/battle.cpp
+        group: upstream
+      - path: upstream/party.cpp
+        group: upstream
+      - path: upstream/save.cpp
+        group: upstream
+      - path: upstream/gbsynth.cpp
+        group: upstream
+      # TPK2 sprites, copied in by Scripts/fetch_sprites.sh. A folder reference
+      # so they land as mons/ inside the bundle, and optional because they are
+      # gitignored -- a fresh checkout (and every CI build) has none, and must
+      # still build. See README "Sprites".
+      - path: Resources/mons
+        type: folder
+        buildPhase: resources
+        optional: true
+    dependencies:
+      - target: TamaPoke2Watch
+        embed: true
+    preBuildScripts:
+      - path: Scripts/ensure_app_icon.sh
+        name: Ensure app icon
+        outputFiles:
+          - $(SRCROOT)/Sources/iOS/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.allenst486db.itamapoke2
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: Sources/iOS/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Core/TamaPoke-Bridging-Header.h
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/Sources/Core
+          - $(SRCROOT)/upstream
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+
+  # ------------------------------------------------------------ watchOS app
+  # Single-target watchOS app (watchOS 7+ style), embedded in the iOS app so a
+  # single sideloaded .ipa carries both.
+  TamaPoke2Watch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Sources/Core
+      - path: Sources/Shared
+      - path: Sources/watchOS
+      - path: upstream/pet.cpp
+        group: upstream
+      - path: upstream/i18n.cpp
+        group: upstream
+      # audio.cpp is NOT compiled in: it drives the ES8311 codec over I2C
+      # (Wire.h), real hardware with no iOS equivalent. Sources/Core/AudioStub.mm
+      # already provides audioBegin/sfxPlay/audioSetEnabled/audioEnabled itself
+      # (forwarding to Swift's TPAudio, which re-synthesises the same square
+      # waves through AVAudioEngine) -- compiling the real audio.cpp too would
+      # be a duplicate-symbol link error, not just dead weight.
+      # rtcbat.cpp is NOT compiled in: it drives the PCF85063 RTC and AXP2101
+      # battery/PMU chips over I2C (Wire.h), real hardware with no iOS
+      # equivalent -- and nothing needs it: TPPet.mm drives the clock straight
+      # off NSDate, and iOS reports its own battery state natively.
+      # sdmon.cpp is NOT compiled in: it is SD-card sprite streaming
+      # (needs Arduino's FS.h/String, which the Arduino shim does not provide,
+      # deliberately -- see Sources/Core/Arduino.h). pet.h/pet.cpp are already
+      # designed to be free of it (see pet.h's gRegionArt comment: pet.cpp
+      # links into all 33 of upstream's own test binaries and none of them
+      # link sdmon.cpp either). Sprite loading on this port is Swift's job --
+      # Sources/Shared/TPSprite.swift reads the same TPK2/TPTH bundle
+      # resources directly, so nothing upstream needs sdmon.cpp for a
+      # phone/watch build.
+      - path: upstream/battle.cpp
+        group: upstream
+      - path: upstream/party.cpp
+        group: upstream
+      - path: upstream/save.cpp
+        group: upstream
+      - path: upstream/gbsynth.cpp
+        group: upstream
+      # Same sprite folder as the iOS app. Both bundles carry their own copy --
+      # a watchOS app cannot read the phone app's resources, and this one runs
+      # standalone (WKRunsIndependentlyOfCompanionApp), so it needs its own.
+      - path: Resources/mons
+        type: folder
+        buildPhase: resources
+        optional: true
+    preBuildScripts:
+      - path: Scripts/ensure_app_icon.sh
+        name: Ensure app icon
+        outputFiles:
+          - $(SRCROOT)/Sources/watchOS/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.allenst486db.itamapoke2.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: Sources/watchOS/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Core/TamaPoke-Bridging-Header.h
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/Sources/Core
+          - $(SRCROOT)/upstream
+        TARGETED_DEVICE_FAMILY: "4"
+        GENERATE_INFOPLIST_FILE: NO

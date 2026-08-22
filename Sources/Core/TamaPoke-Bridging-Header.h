@@ -1,0 +1,5 @@
+#import "TPPet.h"
+#import "TPBattle.h"
+#import "TPParty.h"
+#import "TPTrainers.h"
+#import "TPSave.h"

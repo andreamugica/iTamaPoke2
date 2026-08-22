@@ -1,0 +1,129 @@
+NOTICE — attribution and scope for iTamaPoke2
+
+This file is informational. The binding terms are in LICENSE (a custom
+"Personal Use License" — read it, it is short). Nothing here adds conditions
+beyond what LICENSE already says; this file exists to lay out attribution and
+exactly what is and is not in this repository.
+
+
+ATTRIBUTION CHAIN
+
+This repository is a render-only Swift/SwiftUI port of
+**DylanPDao/TamaPoke** (https://github.com/DylanPDao/TamaPoke), used under
+the MIT License (see upstream/LICENSE). DylanPDao/TamaPoke is itself a fork
+of the original **TamaPoke by Quique Tortosa**
+(https://github.com/socquique/TamaPoke, MIT License) — see
+upstream/CREDITS.md for the full history of what DylanPDao's fork adds on
+top of the original (the battle system, 4-region gym ladders, party/box,
+IVs, save export, Game Boy synth, and the dex expansion to 493 species).
+
+Unlike the original iTamaPoke port (which vendors a small, patched copy of
+`pet.cpp`/`i18n.cpp` alongside its submodule because two incompatible forks
+needed reconciling), this repository compiles DylanPDao/TamaPoke's C++
+UNMODIFIED, straight out of the `upstream/` submodule — no forked source is
+vendored into this repository at all. Sources/Core/*.mm files are a thin
+Objective-C++ bridge that calls into that unmodified C++; Sources/Shared and
+Sources/iOS|watchOS are original SwiftUI code written for this project,
+informed by (and in some cases structurally similar to, per the same
+render-only strategy) the sibling iTamaPoke project's Swift layer, but
+written fresh against this fork's larger API surface.
+
+upstream/ is a git submodule: this repository stores only a commit
+reference, no copied files. Its own LICENSE governs its contents, including
+the pre-built sprite `.bin` files it commits under `tools/sdcard/mons/`.
+
+The MIT license requires its notice to be included in copies of the code it
+covers — and a plain "Download ZIP" of this repository does not include
+submodule contents, so pointing at upstream/LICENSE alone would not reach
+that copy. Reproduced verbatim, so it travels with every copy of this
+repository regardless of how it was obtained:
+
+    MIT License
+
+    Copyright (c) 2026 Dylan Dao
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+And, because DylanPDao/TamaPoke is itself a fork, the original project's
+notice too — it also travels transitively with upstream/'s own history:
+
+    MIT License
+
+    Copyright (c) 2026 Quique Tortosa
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+
+CREDITS (inherited from upstream/CREDITS.md — see that file for the full list)
+
+  * Sprites (idle/walk/sleep/eat/hurt/attack, all 493 species): PMD Sprite
+    Collaboration (PMDCollab/SpriteCollab), CC BY-NC 4.0.
+  * Base stats and learnsets: PokéAPI (https://pokeapi.co).
+  * Gym badges (all four regions): SteGriff/pokemon-badges, CC BY 3.0.
+  * Gym leader teams (Johto/Hoenn/Sinnoh): verified against pret/pokecrystal,
+    pret/pokeemerald, pret/pokediamond team data (no art taken).
+  * Trainer avatars (avatars.h): derived from pret/pokered sprite sheets —
+    upstream itself flags these as Nintendo/Game Freak/Creatures artwork
+    with no redistribution license; see upstream/CREDITS.md "Player
+    avatars" for the full caveat. Not redistributed by this repository's own
+    tracked files (arrives only transitively via the upstream/ submodule).
+
+
+NOT COVERED by any license granted here
+
+  * Pokemon names, designs and species data — (c) Nintendo / Game Freak /
+    The Pokemon Company. NOT distributed in this repository's own tracked
+    files; no license to them is granted or implied.
+
+  * Sprites from PMD SpriteCollab — CC BY-NC 4.0. NOT distributed in this
+    repository's own tracked files (they arrive only via the upstream/
+    submodule, or via Scripts/fetch_sprites.sh copying from a local
+    checkout of it, into Resources/mons/, which is gitignored).
+
+  * Trainer avatar art (avatars.h) — Nintendo/Game Freak/Creatures artwork,
+    no redistribution rights granted by anyone in this attribution chain.
+
+
+USE
+
+This is an unofficial fan project for personal use, not affiliated with or
+endorsed by Nintendo. LICENSE covers the source code in this repository; it
+does not and cannot grant rights to the third-party material listed above.
+
+In short, and see LICENSE Section 3 for the binding version: do not publish
+builds, distribute binaries, or make this (or a reskinned derivative of it —
+same engine, different creatures) available to anyone but yourself, in any
+form, for money or not. Building it for your own devices, and modifying your
+own copy however you like, is fine. See the "Legal" section of README.md.

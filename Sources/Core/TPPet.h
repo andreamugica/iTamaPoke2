@@ -160,6 +160,17 @@ typedef NS_ENUM(NSInteger, TPCeremony) {
 @property (nonatomic, readonly) uint16_t atkStat;
 @property (nonatomic, readonly) uint16_t defStat;
 @property (nonatomic, readonly) uint16_t speStat;
+// Added for the battle screen: `vitStat`/`spaStat`/`spdStat` complete the six
+// battle stats atkStat/defStat/speStat already covered (vitStat is HP; special
+// attack/defence reuse ivAtk/trAtk and ivDef/trDef upstream, same as the stat
+// card's ATK/DEF already do). `moves` is the pet's own learned MoveIds, 0 =
+// empty slot. Together with `combatantWithDex:...` on TPBattle, these are what
+// let the LIVE pet -- not just a banked party member -- enter a gym battle,
+// per TPBattle.h's "entry point for the LIVE pet" comment.
+@property (nonatomic, readonly) uint16_t vitStat;
+@property (nonatomic, readonly) uint16_t spaStat;
+@property (nonatomic, readonly) uint16_t spdStat;
+@property (nonatomic, readonly, copy) NSArray<NSNumber *> *moves;
 @property (nonatomic, readonly) uint8_t careMistakes;
 /// Minutes elapsed into the current level, out of `minutesPerLevel`.
 @property (nonatomic, readonly) uint8_t minutesIntoLevel;
@@ -264,6 +275,18 @@ typedef NS_ENUM(NSInteger, TPCeremony) {
 
 - (BOOL)isRegistered:(int16_t)dex;
 - (BOOL)isShinyRegistered:(int16_t)dex;
+
+// --- badges (player-wide, mirrors Pet::badges/badgesX -- see pet.h) --------
+// `region` matches TPTrainers' region index; `trainer` is that region's
+// ladder index (0..<TPTrainers.trainerCountPerRegion); `hard` picks which of
+// the two difficulty masks. Player-wide like the streak: they outlive any one
+// creature, so releasing/evolving/hatching a new egg never clears them.
+- (BOOL)hasBadgeInRegion:(NSUInteger)region trainer:(NSUInteger)trainer hard:(BOOL)hard;
+/// Marks that trainer beaten. Persists immediately (mirrors `winBadge()`'s own `save()`).
+- (void)winBadgeInRegion:(NSUInteger)region trainer:(NSUInteger)trainer hard:(BOOL)hard;
+- (NSUInteger)badgeCountInRegion:(NSUInteger)region hard:(BOOL)hard;
+/// Every region's badges together, for a running total.
+- (NSUInteger)totalBadgeCountHard:(BOOL)hard;
 
 @end
 

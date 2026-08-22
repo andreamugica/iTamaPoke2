@@ -3,6 +3,8 @@
 #include "party.h"
 #include "moves.h"
 #include "dex.h"
+#include "pet.h"
+#include "types.h"
 
 // party.h declares `extern Party party;` -- the same global instance
 // TPParty.mm wraps -- so combatantFromPartySlot:/combatantFromBoxSlot: read
@@ -93,6 +95,51 @@
   c.shiny = shiny;
   snprintf(c.name, sizeof(c.name), "%s", name.UTF8String ?: "");
   return tc;
+}
+
++ (nullable TPCombatant *)combatantForTrainerDex:(int16_t)dex
+                                             level:(uint8_t)level
+                                                iv:(uint8_t)iv {
+  if (dex <= 0 || dex > DEX_COUNT) return nil;
+  // Mirrors gym_test.cpp's `foeOf` exactly -- a throwaway headless Pet, never
+  // touching the store, just used to compute stats/moves at this level.
+  Pet f;
+  f.dbgHatchAs(dex, false);
+  f.ivAtk = f.ivDef = f.ivSpe = f.ivHp = iv;
+  f.ageMinutes = (uint32_t)(level ? level - 1 : 0) * MINUTES_PER_LEVEL;
+  f.relearnFromLevel();
+  TPCombatant *tc = [TPCombatant new];
+  combatantFromPet(tc->_c, f);
+  return tc;
+}
+
+@end
+
+#pragma mark - TPMoveInfo
+
+@implementation TPMoveInfo
+
++ (NSString *)nameForMove:(uint8_t)move {
+  if (move == 0 || move >= MOVE_COUNT) return @"-";
+  return [NSString stringWithUTF8String:MOVE_TBL[move].name];
+}
++ (uint8_t)typeForMove:(uint8_t)move {
+  return (move > 0 && move < MOVE_COUNT) ? MOVE_TBL[move].type : 0;
+}
++ (uint8_t)powerForMove:(uint8_t)move {
+  return (move > 0 && move < MOVE_COUNT) ? MOVE_TBL[move].power : 0;
+}
++ (uint8_t)accuracyForMove:(uint8_t)move {
+  return (move > 0 && move < MOVE_COUNT) ? MOVE_TBL[move].acc : 0;
+}
++ (uint8_t)ailmentForMove:(uint8_t)move {
+  return (move > 0 && move < MOVE_COUNT) ? MOVE_TBL[move].ailment : 0;
+}
++ (NSString *)nameForType:(uint8_t)type {
+  return [NSString stringWithUTF8String:typeName(type)];
+}
++ (uint16_t)colorForType:(uint8_t)type {
+  return typeColor(type);
 }
 
 @end

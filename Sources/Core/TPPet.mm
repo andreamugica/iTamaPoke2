@@ -157,6 +157,20 @@ static const DexEntry *TPDexEntry(int16_t dex);
 - (BOOL)isRegistered:(int16_t)dex      { return gPet.isRegistered(dex); }
 - (BOOL)isShinyRegistered:(int16_t)dex { return gPet.isShinyRegistered(dex); }
 
+// --- badges --------------------------------------------------------------
+- (BOOL)hasBadgeInRegion:(NSUInteger)region trainer:(NSUInteger)trainer hard:(BOOL)hard {
+  return gPet.hasBadge((uint8_t)region, (uint8_t)trainer, hard);
+}
+- (void)winBadgeInRegion:(NSUInteger)region trainer:(NSUInteger)trainer hard:(BOOL)hard {
+  gPet.winBadge((uint8_t)region, (uint8_t)trainer, hard);
+}
+- (NSUInteger)badgeCountInRegion:(NSUInteger)region hard:(BOOL)hard {
+  return gPet.badgeCountIn((uint8_t)region, hard);
+}
+- (NSUInteger)totalBadgeCountHard:(BOOL)hard {
+  return gPet.badgeCount(hard);
+}
+
 // --- presentation strings ----------------------------------------------
 // Ports of statusMsg()/eggMsg()-equivalent branches and the header/format
 // call sites, against this fork's (larger, but same-shaped) i18n.h StrId set.
@@ -238,6 +252,14 @@ static NSString *TPNamedPrompt(StrId id) {
 - (uint16_t)atkStat          { return gPet.atkStat(); }
 - (uint16_t)defStat          { return gPet.defStat(); }
 - (uint16_t)speStat          { return gPet.speStat(); }
+- (uint16_t)vitStat          { return gPet.vitStat(); }
+- (uint16_t)spaStat          { return gPet.spaStat(); }
+- (uint16_t)spdStat          { return gPet.spdStat(); }
+- (NSArray<NSNumber *> *)moves {
+  NSMutableArray<NSNumber *> *out = [NSMutableArray arrayWithCapacity:MOVE_SLOTS];
+  for (int i = 0; i < MOVE_SLOTS; i++) [out addObject:@(gPet.moves[i])];
+  return out;
+}
 - (uint8_t)careMistakes      { return gPet.careMistakes; }
 - (uint8_t)minutesIntoLevel  { return gPet.ageMinutes % MINUTES_PER_LEVEL; }
 - (uint16_t)minutesPerLevel  { return MINUTES_PER_LEVEL; }

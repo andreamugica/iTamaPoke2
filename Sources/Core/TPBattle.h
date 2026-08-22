@@ -76,6 +76,32 @@ NS_ASSUME_NONNULL_BEGIN
                              shiny:(BOOL)shiny
                               name:(NSString *)name;
 
+// Builds a trainer's combatant exactly the way upstream's own headless gym
+// simulator does it (tools/emu/tests/gym_test.cpp's `foeOf`): stand up a
+// private `Pet` via `dbgHatchAs`, pin its four IVs to `iv` (pass
+// `TPTrainers.hardIV`/`easyIV`), set `ageMinutes` from `level` so
+// `Pet::level()` reports it back, call `relearnFromLevel()` so its moveset is
+// whatever that level knows, then `combatantFromPet()`. This `Pet` is
+// throwaway and never touches the store -- it is NOT the same object TPPet
+// wraps. Returns nil for dex 0 or out-of-range.
++ (nullable TPCombatant *)combatantForTrainerDex:(int16_t)dex
+                                             level:(uint8_t)level
+                                                iv:(uint8_t)iv;
+
+@end
+
+// --- move / type metadata --------------------------------------------------
+// Read-only lookups into moves.h's MOVE_TBL and types.h's TYPE_NAME/TYPE_COL,
+// for the battle screen's move menu and type badges. Nothing here mutates
+// anything -- both tables are `static const` upstream.
+@interface TPMoveInfo : NSObject
++ (NSString *)nameForMove:(uint8_t)move;
++ (uint8_t)typeForMove:(uint8_t)move;
++ (uint8_t)powerForMove:(uint8_t)move;
++ (uint8_t)accuracyForMove:(uint8_t)move;
++ (uint8_t)ailmentForMove:(uint8_t)move;
++ (NSString *)nameForType:(uint8_t)type;
++ (uint16_t)colorForType:(uint8_t)type;
 @end
 
 // What one action did -- a direct mirror of `TurnLog`, so the UI can narrate

@@ -103,6 +103,10 @@ final class GameModel: ObservableObject {
         guard !started else { return }
         started = true
         pet.begin()
+        // Loads the 6-slot fighting party + 18-slot box from the store.
+        // Nothing read this before this phase -- the Battle and Party/Box
+        // screens are the first callers of TPParty.
+        TPParty.shared.begin()
         #if os(iOS)
         // Before the first render: an import replaces the creature wholesale, so
         // it has to land ahead of anything reading the live Pet.

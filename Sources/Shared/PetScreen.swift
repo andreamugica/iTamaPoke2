@@ -62,6 +62,14 @@ struct PetScreen: View {
     /// "Let it go?" confirmation deadline, upstream's `confirmUntil`.
     @State private var confirmUntil: UInt64 = 0
 
+    /// New this phase: the battle and party/box screens are plain SwiftUI
+    /// (see BattleScreen.swift / PartyBoxScreen.swift), presented over the
+    /// Canvas rather than added to its hand-tuned hit-test grid. Entry points
+    /// are two overlay buttons, shown only on the stat card's Battle page and
+    /// the Settings screen respectively -- see `entryPointOverlay`.
+    @State private var showBattle = false
+    @State private var showParty = false
+
     /// Where and when the current drag started, for classifying it on release
     /// and for spotting a hold without a competing gesture recogniser.
     @State private var dragStart: CGPoint?
@@ -81,45 +89,58 @@ struct PetScreen: View {
     ]
 
     var body: some View {
-        GeometryReader { geo in
-            Canvas { ctx, size in
-                var c = ctx
-                let s = min(size.width, size.height) / TP.screen
-                c.translateBy(x: (size.width - TP.screen * s) / 2,
-                              y: (size.height - TP.screen * s) / 2)
-                c.scaleBy(x: s, y: s)
-                render(c)
+        ZStack(alignment: .bottom) {
+            GeometryReader { geo in
+                Canvas { ctx, size in
+                    var c = ctx
+                    let s = min(size.width, size.height) / TP.screen
+                    c.translateBy(x: (size.width - TP.screen * s) / 2,
+                                  y: (size.height - TP.screen * s) / 2)
+                    c.scaleBy(x: s, y: s)
+                    render(c)
+                }
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        // Stored already converted to the 466px space, so the hold
+                        // check can compare against upstream's own thresholds.
+                        .onChanged { v in
+                            if dragStart == nil {
+                                dragStart = toScreenSpace(v.startLocation, in: geo.size)
+                                dragStartAt = model.millis
+                                holdFired = false
+                            }
+                            dragNow = toScreenSpace(v.location, in: geo.size)
+                        }
+                        .onEnded { v in
+                            let from = dragStart ?? toScreenSpace(v.startLocation, in: geo.size)
+                            dragStart = nil
+                            dragNow = nil
+                            // A fired hold has already acted; upstream swallows the
+                            // gesture rather than also treating the release as a tap.
+                            if holdFired {
+                                holdFired = false
+                                return
+                            }
+                            onGesture(from: from, to: toScreenSpace(v.location, in: geo.size))
+                        }
+                )
             }
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    // Stored already converted to the 466px space, so the hold
-                    // check can compare against upstream's own thresholds.
-                    .onChanged { v in
-                        if dragStart == nil {
-                            dragStart = toScreenSpace(v.startLocation, in: geo.size)
-                            dragStartAt = model.millis
-                            holdFired = false
-                        }
-                        dragNow = toScreenSpace(v.location, in: geo.size)
-                    }
-                    .onEnded { v in
-                        let from = dragStart ?? toScreenSpace(v.startLocation, in: geo.size)
-                        dragStart = nil
-                        dragNow = nil
-                        // A fired hold has already acted; upstream swallows the
-                        // gesture rather than also treating the release as a tap.
-                        if holdFired {
-                            holdFired = false
-                            return
-                        }
-                        onGesture(from: from, to: toScreenSpace(v.location, in: geo.size))
-                    }
-            )
+            entryPointOverlay
         }
         .background(Color(letterboxColor))
         .ignoresSafeArea()
         .onAppear { model.start() }
+        // watchOS has no fullScreenCover -- a sheet is the only full-screen
+        // presentation it offers, and on a watch's small screen a sheet
+        // already covers effectively the whole display anyway.
+        #if os(watchOS)
+        .sheet(isPresented: $showBattle) { BattleFlowView(model: model) }
+        .sheet(isPresented: $showParty) { PartyBoxScreen() }
+        #else
+        .fullScreenCover(isPresented: $showBattle) { BattleFlowView(model: model) }
+        .fullScreenCover(isPresented: $showParty) { PartyBoxScreen() }
+        #endif
         .onReceive(ticker) { _ in
             model.tick()
             // Upstream drops the dialog once choiceUntil passes, so an unanswered
@@ -138,6 +159,42 @@ struct PetScreen: View {
             checkHold()
         }
         .onChange(of: scenePhase) { _, phase in model.handleScenePhase(phase) }
+    }
+
+    /// Native SwiftUI buttons layered over the Canvas -- not part of its
+    /// hand-tuned `TP.*` hit-test rects, and deliberately so: adding two more
+    /// screens' worth of taps to that grid would risk the existing ones
+    /// (see `cardTap`'s `TP.trainBtn`, already page-specific in a way that is
+    /// easy to collide with). Shown only on the two panel pages that make
+    /// sense as entry points, so the idle/gallery/minigame screens are
+    /// completely unchanged.
+    @ViewBuilder
+    private var entryPointOverlay: some View {
+        if screen == .card, cardPage == 4, !model.pet.isEgg {
+            Button {
+                showBattle = true
+            } label: {
+                Text("FIGHT >")
+                    .font(.headline)
+                    .padding(.horizontal, 20).padding(.vertical, 10)
+                    .background(Color(UI.barBad))
+                    .foregroundColor(.white)
+                    .clipShape(Capsule())
+            }
+            .padding(.bottom, 40)
+        } else if screen == .settings {
+            Button {
+                showParty = true
+            } label: {
+                Text("PARTY & BOX >")
+                    .font(.headline)
+                    .padding(.horizontal, 20).padding(.vertical, 10)
+                    .background(Color(UI.barOK))
+                    .foregroundColor(.white)
+                    .clipShape(Capsule())
+            }
+            .padding(.bottom, 60)
+        }
     }
 
     /// Upstream fires the release confirmation mid-hold, from inside its touch

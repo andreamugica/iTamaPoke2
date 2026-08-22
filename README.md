@@ -30,43 +30,47 @@ yet.
 
 ## Status
 
-**This is a foundation build, not feature-complete.** The whole upstream
-engine — pet care, battle, party/box, save export, the Game Boy synth — is
-vendored and compiled unmodified via the `upstream/` submodule and bridged
-into Objective-C++ (`Sources/Core/TP*.h/.mm`). What's actually **drawn on
-screen this session** is the original iTamaPoke's screen set, running against
-the new 493-species engine:
+The whole upstream engine — pet care, battle, party/box, save export, the
+Game Boy synth — is vendored and compiled unmodified via the `upstream/`
+submodule and bridged into Objective-C++ (`Sources/Core/TP*.h/.mm`). Both the
+original iTamaPoke screen set and the systems this fork adds on top of it are
+now drawn on screen and wired to the real bridges — no reimplemented game
+logic in Swift anywhere.
 
-**Working — the original screen set, on the new engine:**
-idle scene, starter selection, egg and hatching, feed menu, bath, the
-Pokédex gallery (all 493 species — spot-check a Sinnoh-range entry like
-#450+ to confirm it isn't silently truncated to the old 151), the four-page
-stat card, the ball minigame, the training sack, the rename keyboard,
-settings, and the evolution / farewell / runaway decisions with their
-animations. The stat card's "battle" page shows base combat stats pulled
-from the live creature, same scope as the original — it does not yet show a
-real fight (see below).
+**Working:**
+- The original screen set, running against the new 493-species engine: idle
+  scene, starter selection, egg and hatching, feed menu, bath, the Pokédex
+  gallery (all 493 species — spot-check a Sinnoh-range entry like #450+ to
+  confirm it isn't silently truncated to the old 151), the four-page stat
+  card, the ball minigame, the training sack, the rename keyboard, settings,
+  and the evolution / farewell / runaway decisions with their animations.
+- **Battle.** `Sources/Shared/BattleScreen.swift`, backed by
+  `Sources/Core/TPBattle.h/.mm`: region → gym trainer roster → a real
+  turn-based fight (move selection, HP bars, damage/status/faint feedback,
+  win/lose resolution, badge award on a gym win). All turn resolution —
+  damage, crits, STAB, ailments, AI move choice — comes straight out of
+  `battleAct`/`battleEndTurn`/`aiChooseMove`; Swift only renders it and
+  forwards taps.
+- **Party / box.** `Sources/Shared/PartyBoxScreen.swift`, backed by
+  `Sources/Core/TPParty.h/.mm`: the 6 party slots + 18 box slots, per-slot
+  stats, swap between party and box, release.
+- **Trainer / gym / badge navigation**, backed by `Sources/Core/TPTrainers.h/.mm`:
+  region picker feeding the gym ladder, badges tracked as they're earned.
+- **Save export/import**, through the Files app (`Sources/Shared/TPSaveFile.swift`),
+  backed by `Sources/Core/TPSave.h/.mm`: a binary blob (`iTamaPoke2-save.tpk2`)
+  in the same magic/version/checksum format the firmware's own serial-console
+  `EXPORT`/`IMPORT` commands use, validated whole before anything is written.
 
-**Bridged but not yet drawn — next phase, not in this build:**
-- **Battle UI.** `Sources/Core/TPBattle.h/.mm` wraps upstream's turn
-  resolution (`battleAct`, `battleEndTurn`, `aiChooseMove`, damage/crit/
-  ailment results) and compiles cleanly, but no screen calls it yet — there
-  is no way to start or watch a fight in this build.
-- **Party / box UI.** `Sources/Core/TPParty.h/.mm` wraps the 6-slot party +
-  18-slot box (add/replace/release/swap, per-slot stats), same story: bridge
-  exists, no screen reads it. The stat card's old "box" concept (which meant
-  *wild-caught* species in a different, incompatible fork iTamaPoke's bridge
-  had partly absorbed) has been retired rather than faked — see
-  `Sources/Core/TPPet.mm`'s header comment for why, and why those fields
-  return honest empty values instead of invented data this session.
-- **Trainer / gym / badge UI.** `Sources/Core/TPTrainers.h/.mm` is a
-  read-only wrapper over the four regional gym ladders (13 trainers each)
-  and badge art. No gym-list or badge screen exists yet.
-- **Save export/import UI.** `Sources/Core/TPSave.h/.mm` wraps the binary
-  save-backup blob upstream added; the Files-app export/import flow
-  `Sources/Shared/TPSaveFile.swift` uses is not yet reconnected to it (this
-  fork's save format is a binary NVS-field blob, not the original's JSON, so
-  that flow needs an adapted implementation, not just a relink).
+**Known scope-downs, not bugs:**
+- Battle and party/box use the same shared SwiftUI views on iOS and watchOS
+  (no platform-specific layout split) — both targets build successfully, but
+  the small-screen fit on watchOS has not been visually verified in Simulator
+  the way the iOS flow has. Worth a pass before relying on it there.
+- The stat card's old "box" concept from iTamaPoke (which meant *wild-caught*
+  species in a different, incompatible fork iTamaPoke's bridge had partly
+  absorbed) has been retired rather than faked — see `Sources/Core/TPPet.mm`'s
+  header comment for why. Party/box is the real replacement for that concept
+  in this fork; see the Party/Box screen instead.
 
 **Excluded entirely, not next-phase — a deliberate scope decision:**
 - **LAN link battles** (`upstream/link.cpp`/`linknow.cpp`) are not built into
